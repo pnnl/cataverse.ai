@@ -91,7 +91,6 @@ class IsotopicExchangeCalibration:
                     [0],  # delay
                     True,  # all fileids
                     False,  # do_bckg
-                    True,  # do_fit
                 ),
             )
             gas_thread = threading.Thread(target=self.gas_controller.cell_open_admit)
@@ -139,7 +138,6 @@ class IsotopicExchangeCalibration:
                 delay=[0],
                 all_fileids=False,
                 do_bckg=False,
-                do_fit=True,
             )
             ms_thread.join()
 
@@ -171,7 +169,6 @@ class IsotopicExchangeCalibration:
         holdTime: float,
         rampRate: int,
         variac_cmd: bool = True,
-        expParams: bool = True,
     ) -> None:
         """Heat the cell under evacuation. The pumpType is the type of pump used to evacuate the cell."""
         if pumpType is not None:
@@ -186,15 +183,7 @@ class IsotopicExchangeCalibration:
             rampRate,
             variac_cmd,
         )
-        self.dt, self.p_mfld, p_cell = self.gas_controller.read_pressure()
-        if expParams:
-            self.session.log_pretreatment(
-                gas=self.gas,
-                p_gas_meas=(self.p_mfld, p_cell),
-                t_cell=self.temp.read_temperature(),
-                rate=rate,
-                duration=duration,
-            )
+        self.dt, self.p_mfld, _p_cell = self.gas_controller.read_pressure()
 
     def cool_cell(
         self, targetTemp: int, holdTime: float, variac_cmd: bool, rampRate: int = 0
@@ -260,7 +249,6 @@ class IsotopicExchangeCalibration:
         delay: list[int],
         all_fileids: bool,
         do_bckg: bool,
-        do_fit: bool,
     ) -> None:
         """Acquire spectra from Opus software with threaded acquisition and pressure logging."""
         self.spec.opus_acquire(
@@ -270,7 +258,6 @@ class IsotopicExchangeCalibration:
             delay=[0],
             all_fileids=all_fileids,
             do_bckg=do_bckg,
-            do_fit=do_fit,
         )
         opus_thread = threading.Thread(
             target=self.spec.opus_acquire,
@@ -281,7 +268,6 @@ class IsotopicExchangeCalibration:
                 delay,
                 False,  # all fileids
                 False,  # do_bckg
-                do_fit,  # do_fit
             ),
         )
         gas_thread = threading.Thread(target=self.gas_controller.cell_open_admit)
@@ -338,25 +324,7 @@ class IsotopicExchangeCalibration:
             rampRate,
             variac_cmd,
         )
-        self.dt, self.p_mfld, p_cell = self.gas_controller.read_pressure()
-        if self.gas_2:
-            self.session.log_pretreatment(
-                gas=(self.gas, self.gas_2),
-                p_gas_meas=(self.p_mfld, p_cell),
-                t_cell=self.temp.read_temperature(),
-                rate=rate,
-                duration=duration,
-                p_gas_calc=(self.p_cell_calc, self.p_cell_calc_2),
-            )
-        else:
-            self.session.log_pretreatment(
-                gas=self.gas,
-                p_gas_meas=(self.p_mfld, p_cell),
-                t_cell=self.temp.read_temperature(),
-                rate=rate,
-                duration=duration,
-                p_gas_calc=self.p_cell_calc,
-            )
+        self.dt, self.p_mfld, _p_cell = self.gas_controller.read_pressure()
 
     def chiller_variac_state(
         self, chiller_cmd: bool, variac_cmd: bool, variac_vsl_cmd: bool

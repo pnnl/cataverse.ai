@@ -74,7 +74,6 @@ class SpectrometerController:
         delay: list[float],
         all_fileids: bool,
         do_bckg: bool,
-        do_fit: bool,
     ) -> None:
         """Run repeated OPUS acquisition loops with configured delays."""
 
@@ -82,7 +81,6 @@ class SpectrometerController:
             "foldername": foldername,
             "filename": filename,
             "do_bckg": do_bckg,
-            "do_fit": do_fit,
             "reset_fileids": all_fileids,
         }
 
@@ -93,7 +91,6 @@ class SpectrometerController:
             "foldername": foldername,
             "filename": filename,
             "do_bckg": False,
-            "do_fit": do_fit,
             "reset_fileids": False,
         }
 

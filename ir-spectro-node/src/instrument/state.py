@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import IO, Optional, TYPE_CHECKING
+from typing import IO, Optional
 
 import zmq
 
 from .paths import OpusPaths
-
-if TYPE_CHECKING:
-    from .dispatch import AnalysisQueues
 
 
 @dataclass
@@ -25,10 +22,7 @@ class OpusState:
     n: str = field(default_factory=lambda: str(0).zfill(4))
     nss_value: int = 256
     all_fileids: list[str] = field(default_factory=list)
-    do_fit: bool = False
-    processed_files: set[tuple[str, str]] = field(default_factory=set)
     paths: Optional[OpusPaths] = None
-    queues: Optional["AnalysisQueues"] = None
 
 
 STATE: Optional[OpusState] = None
@@ -62,10 +56,3 @@ def ensure_paths(state: OpusState) -> OpusPaths:
         raise RuntimeError("Opus paths have not been initialized.")
     return state.paths
 
-
-def ensure_queues(state: OpusState) -> "AnalysisQueues":
-    if state.queues is None:
-        from .dispatch import build_analysis_queues
-
-        state.queues = build_analysis_queues()
-    return state.queues

@@ -186,7 +186,6 @@ class TestAdsorptionExperiment:
             delay=[60, 300],
             all_fileids=True,
             do_bckg=True,
-            do_fit=True,
         )
 
         # Verify OPUS acquire called
@@ -259,7 +258,6 @@ class TestAdsorptionExperimentSequence:
         adsorption_experiment.supply_gas_to_mfld(gas="O2", target_pressure=5.0)
         adsorption_experiment.deliver_gas_to_cell()
         adsorption_experiment.heat_cell(target_temp=500, hold_time=2, ramp_rate=0)
-        adsorption_experiment._log_pretreatment(500, 0, 2, log_gas_calc=True)
         adsorption_experiment.heat_under_evacuation(
             pump_type="TurboPump", target_temp=500, hold_time=0.5, ramp_rate=0
         )

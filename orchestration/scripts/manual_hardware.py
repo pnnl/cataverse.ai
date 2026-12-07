@@ -105,7 +105,6 @@ if __name__ == "__main__":
     # === SPECTROMETER ===
     # result = ftir.send_opus_request({"foldername": "_test",
     #                                  "filename": "test",
-    #                                  "do_fit": False,
     #                                  "do_bckg": False,
     #                                  "reset_fileids": True
     #                                  })

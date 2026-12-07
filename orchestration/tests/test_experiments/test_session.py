@@ -88,7 +88,6 @@ def test_new_experiment_creates_directory_and_json(tmp_path: Path) -> None:
     assert payload["filename_flags"]["has_csv"] is False
     assert payload["filename_flags"]["is_new"] is False
     assert payload["filename_flags"]["is_reference"] is False
-    assert payload["pretreatments"] == []
     assert payload["exp_conditions"] == {}
 
     # second experiment in same sample should increment experiment index, same folder index
@@ -102,7 +101,7 @@ def test_new_experiment_creates_directory_and_json(tmp_path: Path) -> None:
     assert file_name_3.endswith("_001-000")
 
 
-def test_log_pretreatment_and_experimental_parameters_write_json(tmp_path: Path) -> None:
+def test_log_experimental_parameters_writes_json(tmp_path: Path) -> None:
     session = ExperimentSession(
         sample=_sample_config(),
         volumes=_system_volumes(),
@@ -111,15 +110,6 @@ def test_log_pretreatment_and_experimental_parameters_write_json(tmp_path: Path)
     )
     session.new_experiment(name=None, is_new=False)
 
-    session.log_pretreatment(
-        gas="H2",
-        p_gas_meas=(1.0, 0.1),
-        t_cell=25.0,
-        rate=5,
-        duration=1.0,
-        p_gas_calc=0.95,
-        chiller_state=True,
-    )
     session.log_experimental_parameters(
         gas="CO",
         p_gas_meas=(0.5, 0.1),
@@ -129,19 +119,6 @@ def test_log_pretreatment_and_experimental_parameters_write_json(tmp_path: Path)
     )
 
     payload = session.build_exp_params_payload()
-    assert payload["pretreatments"] == [
-        {
-            "step_index": 1,
-            "gas": ["H2"],
-            "pressure_meas_mfld": 1.0,
-            "pressure_meas_cell": 0.1,
-            "pressure_calc": [0.95],
-            "temp": 25.0,
-            "rate": 5.0,
-            "duration": 1.0,
-            "chiller": True,
-        }
-    ]
     assert payload["exp_conditions"] == {
         "gas": ["CO"],
         "pressure_meas_mfld": 0.5,
@@ -201,30 +178,23 @@ def test_build_exp_params_payload_pressure_normalization(tmp_path: Path) -> None
     )
     session.new_experiment(name=None, is_new=False)
 
-    session.log_pretreatment(
+    session.log_experimental_parameters(
         gas=("O2", "H2O"),
         p_gas_meas=(3.092, None),
         t_cell=698.9,
-        rate=0,
-        duration=1,
         p_gas_calc=(2.98, None),
         chiller_state=True,
     )
 
     payload = session.build_exp_params_payload()
 
-    assert payload["pretreatments"] == [
-        {
-            "step_index": 1,
-            "gas": ["O2", "H2O"],
-            "pressure_meas_mfld": 3.092,
-            "pressure_meas_cell": None,
-            "pressure_calc": [2.98, None],
-            "temp": 698.9,
-            "rate": 0.0,
-            "duration": 1.0,
-            "chiller": True,
-        }
-    ]
+    assert payload["exp_conditions"] == {
+        "gas": ["O2", "H2O"],
+        "pressure_meas_mfld": 3.092,
+        "pressure_meas_cell": None,
+        "pressure_calc": [2.98, None],
+        "temp": 698.9,
+        "chiller": True,
+    }
     assert payload["filename_flags"]["has_csv"] is False
     assert payload["filename_flags"]["exp_success"] is False

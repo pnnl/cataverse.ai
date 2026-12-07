@@ -9,11 +9,9 @@ from pathlib import Path
 # Assumes this file is at src/core/config.py
 _PROJECT_ROOT = Path(__file__).parent.parent.parent
 _CONFIG_PATH = _PROJECT_ROOT / "config" / "paths.yaml"
-_ANALYSIS_CONFIG_PATH = _PROJECT_ROOT / "config" / "analysis.yaml"
 
 # --- Private State ---
 _config = None
-_analysis_config = None
 
 
 # --- Private Functions ---
@@ -30,21 +28,6 @@ def _load_config():
         except yaml.YAMLError as e:
             # Handle errors during YAML parsing.
             raise RuntimeError(f"Error parsing YAML configuration: {e}")
-
-
-def _load_analysis_config():
-    """Loads the analysis YAML configuration into a global dictionary."""
-    global _analysis_config
-    if _analysis_config is None:
-        try:
-            with open(_ANALYSIS_CONFIG_PATH, "r") as f:
-                _analysis_config = yaml.safe_load(f)
-        except FileNotFoundError:
-            raise RuntimeError(
-                f"Analysis configuration file not found at: {_ANALYSIS_CONFIG_PATH}"
-            )
-        except yaml.YAMLError as e:
-            raise RuntimeError(f"Error parsing analysis YAML configuration: {e}")
 
 
 def _get_value(config_data: dict, key_path: str):
@@ -67,19 +50,6 @@ def get_setting(key_path: str):
     """
     _load_config()
     return _get_value(_config, key_path)
-
-
-def get_analysis_setting(key_path: str):
-    """
-    Retrieves a configuration value from analysis.yaml using a dot-separated key.
-
-    Example: get_analysis_setting("analysis.voigt_fit") -> {...}
-    """
-    _load_analysis_config()
-    normalized_key = key_path
-    if normalized_key.startswith("analysis."):
-        normalized_key = normalized_key.split(".", 1)[1]
-    return _get_value(_analysis_config, normalized_key)
 
 
 def get_path(key_path: str, *args: str) -> str:

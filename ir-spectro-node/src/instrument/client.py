@@ -54,14 +54,6 @@ def check_instrument_status() -> bool:
     return False
 
 
-def deconvolute(file: str) -> None:
-    pipe_command(
-        "COMMAND_LINE Deconvolution([" + file + ":lgRefl], {"
-        "DEE=1000, DES=4000, DSP='LO', DWR=0, DNR=0.5, DEF=876719.515768})",
-        0,
-    )
-
-
 def do_background_measurement() -> None:
     state = get_state()
     pipe_command(
@@ -157,14 +149,6 @@ def save_as_scsm(file: str, name: str) -> None:
         "COMMAND_LINE SaveAs ([" + file + ":ScSm], {DAP='" + paths.scsm + "',"
         "SAN='" + name + "', SEP=',', DPA=8, DPO=8,"
         "ADP='1', YON='0', OEX='0', X64='1'});",
-        0,
-    )
-
-
-def spectrum_from_interferogram(meas: str, bckg: str) -> None:
-    pipe_command(
-        "COMMAND_LINE SpecFromIfgs ([" + meas + ":IgSm], [" + bckg + ":IgSm], {"
-        "PPF='LRF', CPF=0})",
         0,
     )
 

@@ -39,7 +39,6 @@ class ExperimentSession:
     counter: int = 0
     _material_metadata: dict[str, Any] = field(default_factory=dict, init=False, repr=False)
     _filename_flags: dict[str, Any] = field(default_factory=dict, init=False, repr=False)
-    _pretreatments: list[dict[str, Any]] = field(default_factory=list, init=False, repr=False)
     _exp_conditions: dict[str, Any] = field(default_factory=dict, init=False, repr=False)
 
     def new_experiment(
@@ -220,7 +219,6 @@ class ExperimentSession:
             "is_reference": is_reference,
             "exp_success": False,
         }
-        self._pretreatments = []
         self._exp_conditions = {}
 
     def _normalize_gas_list(self, gas: Any) -> list[Any]:
@@ -264,7 +262,6 @@ class ExperimentSession:
             "datetime": timestamp.isoformat(),
             "material": deepcopy(self._material_metadata),
             "filename_flags": deepcopy(self._filename_flags),
-            "pretreatments": deepcopy(self._pretreatments),
             "exp_conditions": deepcopy(self._exp_conditions),
         }
 
@@ -278,44 +275,6 @@ class ExperimentSession:
             json.dump(payload, file, indent=2)
             file.write("\n")
         temp_target.replace(target)
-
-    def log_pretreatment(
-        self,
-        gas: Any,
-        p_gas_meas: tuple[float, float] | tuple[float, Any],
-        t_cell: float,
-        rate: float,
-        duration: float,
-        p_gas_calc: float | tuple[float | None, ...] | None = None,
-        chiller_state: bool | None = None,
-    ) -> None:
-        """Append one pretreatment block to metadata."""
-
-        if not self.path_exp_params:
-            raise RuntimeError("new_experiment must be called before log_pretreatment")
-
-        self.counter += 1
-
-        # Same-session idempotency guard
-        if any(p["step_index"] == self.counter for p in self._pretreatments):
-            return
-
-        pressure_meas_mfld, pressure_meas_cell = self._normalize_pressure_meas(p_gas_meas)
-        self._pretreatments.append(
-            {
-                "step_index": self.counter,
-                "gas": self._normalize_gas_list(gas),
-                "pressure_meas_mfld": pressure_meas_mfld,
-                "pressure_meas_cell": pressure_meas_cell,
-                "pressure_calc": self._normalize_pressure_calc(p_gas_calc),
-                "temp": float(t_cell),
-                "rate": float(rate),
-                "duration": float(duration),
-                "chiller": chiller_state,
-            }
-        )
-
-        self._persist_exp_params_json()
 
     def log_experimental_parameters(
         self,

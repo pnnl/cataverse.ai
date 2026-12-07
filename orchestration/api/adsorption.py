@@ -16,8 +16,7 @@ Usage (from main or notebook):
     inst.session.new_experiment()
     ads.clean_surface(evac_temp=450, evac_time=1)
     ads.oxidize_surface(pressure=5.0, temp=450, time=1, evac_temp=450, evac_time=0.5)
-    ads.pretreat_adsorbate(adsorbate="H2", pressure=7, temp=250, time=1, evac_temp=250, evac_time=0.5)
-    ads.pretreat_adsorbate(adsorbate=["H2O", "O2"], pressure=[1.2, 4.2], temp=650, time=1, evac_temp=650, evac_time=0.5)
+    ads.pretreat_adsorbate(adsorbate="H2", pressure=1.0, temp=350, time=1, evac_temp=350, evac_time=0.5)
     ads.monitor_adsorption(adsorbate="13CO", pressure=0.84, temp=45, repeat=[10, 5, 15, 300])
     ads.finalize(success=True)
 """
@@ -123,10 +122,7 @@ class Adsorption:
         )
         self._ads.supply_gas_to_mfld(gas="O2", target_pressure=pressure)
         self._ads.deliver_gas_to_cell()
-        t_cell, rate, duration = self._ads.heat_cell(
-            target_temp=temp, hold_time=time, ramp_rate=0
-        )
-        self._ads._log_pretreatment(t_cell, rate, duration, log_gas_calc=True)
+        self._ads.heat_cell(target_temp=temp, hold_time=time, ramp_rate=0)
         self._ads.evacuate_at_temperature(
             pump_type="TurboPump",
             target_temp=evac_temp,
@@ -174,10 +170,7 @@ class Adsorption:
             self._ads.supply_gas_to_mfld(gas=adsorbate, target_pressure=pressure)
 
         self._ads.deliver_gas_to_cell()
-        t_cell, rate, duration = self._ads.heat_cell(
-            target_temp=temp, hold_time=time, ramp_rate=0
-        )
-        self._ads._log_pretreatment(t_cell, rate, duration, log_gas_calc=True)
+        self._ads.heat_cell(target_temp=temp, hold_time=time, ramp_rate=0)
         self._ads.evacuate_at_temperature(
             pump_type="TurboPump",
             target_temp=evac_temp,
@@ -195,7 +188,6 @@ class Adsorption:
         delay: list[int] | None = None,
         all_fileids: bool = True,
         do_bckg: bool = True,
-        do_fit: bool = True,
     ) -> None:
         """Cool, dose adsorbate(s), and acquire spectra while monitoring pressure.
 
@@ -209,7 +201,6 @@ class Adsorption:
             delay: List of delay times (s) between acquisition groups.
             all_fileids: If True, reset OPUS file IDs at start.
             do_bckg: If True, acquire background spectrum first.
-            do_fit: If True, run peak fitting after acquisition.
         """
         if delay is None:
             delay = [0] * len(repeat)
@@ -228,7 +219,6 @@ class Adsorption:
             delay=delay,
             all_fileids=all_fileids,
             do_bckg=do_bckg,
-            do_fit=do_fit,
         )
 
 

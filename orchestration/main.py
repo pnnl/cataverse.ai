@@ -50,7 +50,7 @@ def run_isotopic_exchange_calibration(inst: Instruments):
         iso.supply_gas_to_mfld(gas="13CO", target_pressure=1.0)
         iso.acquire_spectra(
             repeat=[10, 5, 15, 60], delay=[60, 300, 600, 1800],
-            all_fileids=True, do_bckg=True, do_fit=True,
+            all_fileids=True, do_bckg=True,
         )
         iso.copy_readme()
         iso.chiller_variac_state(chiller_cmd=True, variac_cmd=False, variac_vsl_cmd=False)
@@ -58,8 +58,8 @@ def run_isotopic_exchange_calibration(inst: Instruments):
         iso.chiller_variac_state(chiller_cmd=False, variac_cmd=False, variac_vsl_cmd=False)
         iso.isoX_calib_main(xchg_time=[2, 4, 6, 8, 9, 10, 11, 12, 14, 16], sleep_time=2)
         iso.chiller_variac_state(chiller_cmd=True, variac_cmd=True, variac_vsl_cmd=True)
-        iso.heat_under_evacuation(pump_type="RoughPump", target_temp=400, hold_time=0, ramp_rate=20, exp_params=False)
-        iso.heat_under_evacuation(pump_type="TurboPump", target_temp=400, hold_time=0.25, ramp_rate=0, exp_params=False)
+        iso.heat_under_evacuation(pump_type="RoughPump", target_temp=400, hold_time=0, ramp_rate=20)
+        iso.heat_under_evacuation(pump_type="TurboPump", target_temp=400, hold_time=0.25, ramp_rate=0)
         iso.cool_cell(target_temp=25, hold_time=0, variac_cmd=False)
         iso.chiller_variac_state(chiller_cmd=False, variac_cmd=False, variac_vsl_cmd=False)
         iso.massSpec_calibration(targets=[2e-10, 4e-10, 6e-10, 1.5e-9, 5e-9])
@@ -86,18 +86,11 @@ def run_adsorption_experiment(inst: Instruments):
                             evac_temp=500,
                             evac_time=0.5)
         
-        # ads.pretreat_adsorbate(adsorbate=["O2", "H2"],
-        #                        pressure=[1.25, 1.25],
-        #                        temp=190,
-        #                        time=1.4,
-        #                        evac_temp=190,
-        #                        evac_time=0.50)
-        
         ads.pretreat_adsorbate(adsorbate="H2",
-                               pressure=6.9,
-                               temp=70,
+                               pressure=1.0,
+                               temp=350,
                                time=1.0,
-                               evac_temp=70,
+                               evac_temp=350,
                                evac_time=0.5)
         
         ads.monitor_adsorption(adsorbate="13CO",
@@ -114,7 +107,7 @@ def run_adsorption_reference(inst: Instruments):
     """[pressure_limits_torr]-{single:8.3, dual:[1.6, 6.7]}"""
     
     ads = Adsorption(inst)
-    inst.session.new_experiment(is_reference=True) # name=<value> erases pretreat data
+    inst.session.new_experiment(is_reference=True)
     success = False
     
     try:

@@ -85,12 +85,10 @@ class AdsorptionExperiment:
         ramp_rate: int,
         enable_ms_stream: bool = False,
         variac_cmd: bool = True,
-        log_params: bool = True,
     ) -> None:
         """Heat cell under evacuation with optional mass-spec stream sequence."""
 
         current_temp = self.temp.read_temperature()
-        prev_gas = self.gas
 
         if pump_type is not None:
             self.gas = self.gas_controller.evacuate_cell(pump_type)
@@ -118,17 +116,7 @@ class AdsorptionExperiment:
             self.gas_controller.valves.close("MassSpec")
             self.gas_controller.valves.open("irCell")
 
-        self.dt, self.p_mfld, p_cell = self.gas_controller.read_pressure()
-
-        if log_params:
-            meaningful = (
-                hold_time > 0
-                or (prev_gas != pump_type if pump_type is not None else True)
-            )
-            if meaningful:
-                self._log_pretreatment(
-                    t_cell, rate, duration, p_cell=p_cell, log_gas_calc=False
-                )
+        self.dt, self.p_mfld, _p_cell = self.gas_controller.read_pressure()
 
     def evacuate_at_temperature(
         self,
@@ -152,10 +140,7 @@ class AdsorptionExperiment:
             self.gas = self.gas_controller.evacuate_cell(pump_type)
             _, _, duration = self.heat_cell(target_temp, hold_time, 0)
 
-        self.dt, self.p_mfld, p_cell = self.gas_controller.read_pressure()
-        self._log_pretreatment(
-            t_cell, rate, duration, p_cell=p_cell, log_gas_calc=False,
-        )
+        self.dt, self.p_mfld, _p_cell = self.gas_controller.read_pressure()
 
     def cool_cell(
         self, target_temp: int, hold_time: float, variac_cmd: bool, ramp_rate: int = 0
@@ -291,7 +276,6 @@ class AdsorptionExperiment:
         delay: list[int],
         all_fileids: bool,
         do_bckg: bool,
-        do_fit: bool,
     ) -> None:
         """Acquire spectra from Opus software with threaded acquisition and pressure logging."""
 
@@ -301,7 +285,6 @@ class AdsorptionExperiment:
                 "foldername": self.session.folder_name,
                 "filename": self.session.file_name,
                 "do_bckg": do_bckg,
-                "do_fit": do_fit,
                 "reset_fileids": all_fileids,
             }
         )
@@ -316,7 +299,6 @@ class AdsorptionExperiment:
                 delay,
                 False,  # reset_fileids handled in initial request
                 False,  # do_bckg handled in initial request
-                do_fit,
             ),
         )
 
@@ -372,7 +354,6 @@ class AdsorptionExperiment:
                 "foldername": self.session.folder_name,
                 "filename": self.session.file_name + "_evacuation",
                 "do_bckg": False,
-                "do_fit": False,
                 "reset_fileids": False,
             }
         )
@@ -428,44 +409,6 @@ class AdsorptionExperiment:
         """Open irCell to admit manifold gas into the cell."""
         self.gas_controller.deliver_gas_to_cell()
         self.dt, self.p_mfld, _p_cell = self.gas_controller.read_pressure()
-
-    def _log_pretreatment(
-        self,
-        t_cell: float,
-        rate: float,
-        duration: float,
-        *,
-        p_cell: float | None = None,
-        log_gas_calc: bool = False,
-    ) -> None:
-        """Log pretreatment parameters from current instance state.
-
-        Args:
-            t_cell: Target temperature (°C).
-            rate: Ramp rate (°C/min).
-            duration: Hold duration (hours).
-            p_cell: Measured cell pressure.
-            log_gas_calc: If True, include calculated cell pressure in the log
-                (only meaningful when gas has been supplied to the cell).
-        """
-        gas: Any = (self.gas, self.gas_2) if self.gas_2 else self.gas  # type: ignore[assignment]
-
-        p_gas_calc: Any = None
-        if log_gas_calc:
-            if self.gas_2:
-                p_gas_calc = (self.p_cell_calc, self.p_cell_calc_2)  # type: ignore[assignment]
-            elif self.p_cell_calc is not None:
-                p_gas_calc = self.p_cell_calc
-
-        self.session.log_pretreatment(
-            gas=gas,
-            p_gas_meas=(self.p_mfld, p_cell),
-            t_cell=t_cell,
-            rate=rate,
-            duration=duration,
-            p_gas_calc=p_gas_calc,
-            chiller_state=self.chiller_state,
-        )
 
     def chiller_variac_state(
         self, chiller_cmd: bool, variac_cmd: bool, variac_vsl_cmd: bool

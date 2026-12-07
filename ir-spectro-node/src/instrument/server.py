@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import json
-import os
 from typing import Optional
 
 import zmq
 
 from ..core import config
-from ..visualizations.plot_spectrum_fit import plot_spectrum_fit
 
 from .acquisition import opus_acquire
 from .client import do_background_measurement, unload_file, do_sample_measurement
@@ -41,25 +39,6 @@ def handle_end_experiment() -> str:
         except Exception as exc:
             print(f"Failed to unload {fileid}: {exc}")
 
-    if state.all_fileids:
-        file_path: str | None = None
-        folder_name: str | None = None
-        base_name: str | None = None
-        try:
-            file_path = state.all_fileids[-1].split('"')[1]
-            folder_name = os.path.basename(os.path.dirname(file_path))
-            base_name = os.path.basename(file_path).split(".")[0]
-            subifg_dir = config.get_path(
-                "utility.subtract_ifg.sub_ifg_output", folder_name
-            )
-            plot_spectrum_fit(os.path.join(subifg_dir, base_name))
-        except Exception as exc:
-            print(
-                "Plot spectrum fit failed for "
-                f"file_path={file_path} folder_name={folder_name} "
-                f"base_name={base_name}: {exc}"
-            )
-
     return "Experiment ended successfully."
 
 
@@ -75,7 +54,7 @@ def handle_message(message: dict) -> Optional[str]:
         unload_file(fileid)
         return handle_end_experiment()
 
-    required_keys = ["foldername", "filename", "do_fit", "do_bckg", "reset_fileids"]
+    required_keys = ["foldername", "filename", "do_bckg", "reset_fileids"]
     missing = [key for key in required_keys if key not in message]
     if missing:
         raise ValueError(f"Missing required message keys: {', '.join(missing)}")
@@ -83,7 +62,6 @@ def handle_message(message: dict) -> Optional[str]:
     state = get_state()
     state.foldername = message["foldername"]
     state.filename = message["filename"]
-    state.do_fit = message["do_fit"]
     do_bckg = message["do_bckg"]
     reset_fileids = message["reset_fileids"]
 

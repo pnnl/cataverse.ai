@@ -51,7 +51,6 @@ def test_opus_acquire_calls_vertex_for_background_and_sequence() -> None:
             delay=[0.0],
             all_fileids=True,
             do_bckg=False,
-            do_fit=False,
         )
 
     # one initialization call + two collection calls
